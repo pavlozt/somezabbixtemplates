@@ -1,7 +1,7 @@
 zabbix_export:
   version: '7.0'
   template_groups:
-    - uuid: a571c0d144b14fd4a87a9d9b2aa9fcd6
+    - uuid: 16c683a2d7774af98b3f3ae65f8143b3
       name: Templates/Applications
   templates:
     - uuid: 70161c46799f45528e7dd5a39137e66a
@@ -20,12 +20,14 @@ zabbix_export:
           type: TRAP
           key: exim.bytes_delivered
           delay: '0'
+          units: B
           description: 'Number of delivered bytes'
         - uuid: 4188d2e2da304a90ba0a426ac352d32d
           name: 'Exim received bytes'
           type: TRAP
           key: exim.bytes_received
           delay: '0'
+          units: B
           description: 'Number of received bytes'
         - uuid: 309a1a62c0164de78ac5e639769034cc
           name: 'Exim delivered'
@@ -40,9 +42,8 @@ zabbix_export:
           delay: '0'
           triggers:
             - uuid: 7be5dbf99df342f1a4b8f1271a1a8a9d
-              expression: 'last(/Exim Statistics/exim.queue) > {$EXIM_MAIL_QUEUE_LIMIT}'
-              recovery_mode: RECOVERY_EXPRESSION
-              recovery_expression: 'last(/Exim Statistics/exim.queue) < {$EXIM_MAIL_QUEUE_LIMIT}'
+              expression: 'min(/Exim Statistics/exim.queue, {$EXIM_MAIL_QUEUE_TIME_PERIOD}) > {$EXIM_MAIL_QUEUE_LIMIT}'
+              recovery_mode: EXPRESSION
               name: 'Exim mail queue is too big'
               priority: HIGH
         - uuid: 0e5f637f3b8c42e5a62d053ba9321748
@@ -62,13 +63,14 @@ zabbix_export:
           type: TRAP
           key: exim.remote_bytes_delivered
           delay: '0'
-          description: 'Number of bytes sended to remote smtp destinations  (spam volume)'
+          units: B
+          description: 'Number of bytes sent to remote smtp destinations  (spam volume)'
         - uuid: 99a5988ba6b34ee9aa729f2c7a4d1c73
           name: 'Exim remote delivered'
           type: TRAP
           key: exim.remote_delivered
           delay: '0'
-          description: 'Number of email sended to remote smtp destinations  (spams)'
+          description: 'Number of email sent to remote smtp destinations (usualy spam bomb)'
       tags:
         - tag: application
           value: exim
@@ -77,6 +79,8 @@ zabbix_export:
       macros:
         - macro: '{$EXIM_MAIL_QUEUE_LIMIT}'
           value: '100'
+        - macro: '{$EXIM_MAIL_QUEUE_TIME_PERIOD}'
+          value: 1h
   graphs:
     - uuid: d6566a1057dc43bfab4893a2c86b733b
       name: 'Exim Mail Queue Count'
