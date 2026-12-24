@@ -1,0 +1,17 @@
+---
+- name: Deploy restic monitoring call script
+  ansible.builtin.template:
+    src: monitoring-call.sh.j2
+    dest: "{{ restic_monitoring_call_script }}"
+    owner: restic
+    group: restic
+    mode: "0750"
+
+- name: Deploy restic zabbix sender sudoers file
+  ansible.builtin.template:
+    src: restic-zabbix-sender.sudoers.j2
+    dest: /etc/sudoers.d/restic-zabbix-sender
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "visudo -cf %s"

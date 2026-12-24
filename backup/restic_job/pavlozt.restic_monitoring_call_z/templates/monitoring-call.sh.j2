@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -u
+set -o pipefail
+end_time=$(date +%s)
+
+fields=(
+  files_new
+  files_changed
+  data_added
+  data_added_packed
+  total_duration
+)
+
+jq_filter=$(printf '%s,' "${fields[@]}")
+jq_filter="{${jq_filter%,}}"
+
+summary=$(jq -c "select(.message_type == \"summary\") | ${jq_filter}" "{{ restic_monitoring_call_log_file }}" | tail -n 1)
+
+build_items() {
+  printf '%s\n' "- {{ restic_monitoring_call_item }} ${end_time} ${end_time}"
+  [ -n "$summary" ] && printf '%s\n' "- {{ restic_monitoring_call_summary_item }} ${end_time} ${summary}"
+}
+
+build_items | sudo -n -u zabbix /usr/bin/zabbix_sender \
+  -c /etc/zabbix/zabbix_agent2.conf \
+  -T \
+  -i -

@@ -1,0 +1,112 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+  - uuid: 699598b78b40478d9c76c816f27e9402
+    name: Templates/Applications
+  templates:
+  - uuid: 1ec800b99f9f4b0b8e65e74f61135fec
+    template: Restic Backup
+    name: Restic Backup
+    description: 'Restic backup ansible role items
+
+      Checking that restic backup end_time timestamps and summary metrics are regularly
+      updated
+
+      '
+    groups:
+    - name: Templates/Applications
+    items:
+    - uuid: 1ec56065f90e467188c66907227e0ed5
+      name: Restic data added
+      type: DEPENDENT
+      key: resticbackup.data_added
+      delay: '0'
+      units: B
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.data_added
+      master_item:
+        key: resticbackup.summary_json
+    - uuid: 96845163eca74cb2a2913369ba64026e
+      name: Restic data added packed
+      type: DEPENDENT
+      key: resticbackup.data_added_packed
+      delay: '0'
+      units: B
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.data_added_packed
+      master_item:
+        key: resticbackup.summary_json
+    - uuid: 888eea0ec6344b0fb5bc01e2c906e4de
+      name: Restic files changed
+      type: DEPENDENT
+      key: resticbackup.files_changed
+      delay: '0'
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.files_changed
+      master_item:
+        key: resticbackup.summary_json
+    - uuid: 28402769910a4851a84bc11695b0b76f
+      name: Restic files new
+      type: DEPENDENT
+      key: resticbackup.files_new
+      delay: '0'
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.files_new
+      master_item:
+        key: resticbackup.summary_json
+    - uuid: d8c8b0def46a4cda9c6a5e35e168fdb9
+      name: Restic backup summary JSON
+      type: TRAP
+      key: resticbackup.summary_json
+      delay: '0'
+      value_type: TEXT
+      trends: '0'
+      description: Raw JSON summary payload sent by monitoring-call.sh
+    - uuid: 3c45cb08e20a4532a5001e6ca824cc96
+      name: Restic backup end timestamp
+      type: TRAP
+      key: resticbackup.timestamp
+      delay: '0'
+      description: Backup completion timestamp (end_time) sent by monitoring-call.sh
+      triggers:
+      - uuid: a279beadc4954e3988039fa7616ee573
+        expression: (now() - last(/Restic Backup/resticbackup.timestamp) > {$RESTICBACKUP_MAX_AGE_HOURS}*3600)
+          or nodata(/Restic Backup/resticbackup.timestamp,{$RESTICBACKUP_NODATA_HOURS})
+        name: 'Restic backup fail: no successful completion within {$RESTICBACKUP_MAX_AGE_HOURS}H'
+        priority: WARNING
+    - uuid: d6d7df8b3fea415693b722194ef666e9
+      name: Restic total duration
+      type: DEPENDENT
+      key: resticbackup.total_duration
+      delay: '0'
+      value_type: FLOAT
+      units: s
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.total_duration
+      master_item:
+        key: resticbackup.summary_json
+      triggers:
+      - uuid: 96552c5246c2466f97b52985a2fc2b7f
+        expression: last(/Restic Backup/resticbackup.total_duration) > {$RESTICBACKUP_DURATION_WARN_SECS}
+        name: 'Restic backup duration exceeded ({$RESTICBACKUP_DURATION_WARN_SECS}):
+          {ITEM.LASTVALUE}'
+        priority: WARNING
+    macros:
+    - macro: '{$RESTICBACKUP_DURATION_WARN_SECS}'
+      value: '1200'
+      description: Duration threshold in seconds (or free-form text note) for restic
+        total_duration
+    - macro: '{$RESTICBACKUP_MAX_AGE_HOURS}'
+      value: '49'
+    - macro: '{$RESTICBACKUP_NODATA_HOURS}'
+      value: 49h

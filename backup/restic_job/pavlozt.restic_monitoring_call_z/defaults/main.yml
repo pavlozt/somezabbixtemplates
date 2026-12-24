@@ -1,0 +1,5 @@
+---
+restic_monitoring_call_script: /opt/restic/monitoring-call.sh
+restic_monitoring_call_item: resticbackup.timestamp
+restic_monitoring_call_summary_item: resticbackup.summary_json
+restic_monitoring_call_log_file: /opt/restic/log/all-backup-output.log
